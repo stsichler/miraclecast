@@ -1762,7 +1762,9 @@ static int supplicant_status_fn(struct wpas *w,
 			goto error;
 		}
 
-		r = wpas_message_append(m, "ss", "disallow_freq", "5180-5900");
+		/* was "5180-5900" (no 5 GHz); allow 5 GHz, so sources that are
+		 * connected to a 5 GHz WLAN do not have to switch channels */
+		r = wpas_message_append(m, "ss", "disallow_freq", "");
 		if (r < 0) {
 			log_vERR(r);
 			goto error;
@@ -2632,8 +2634,7 @@ static int supplicant_write_config(struct supplicant *s)
 		"config_methods=%s\n"
 		"driver_param=%s\n"
 		"ap_scan=%s\n"
-		"p2p_go_intent=%d\n"
-		"# End of configuration\n",
+		"p2p_go_intent=%d\n",
 
 		s->l->friendly_name ?: "unknown",
 		"1-0050F204-1",
@@ -2646,6 +2647,19 @@ static int supplicant_write_config(struct supplicant *s)
 		fclose(f);
 		return r;
 	}
+
+	/* local additions, e.g. country=DE or p2p_pref_chan=... */
+	{
+		FILE *extra = fopen("/etc/miracle/wpa_supplicant.conf", "re");
+		char line[512];
+
+		if (extra) {
+			while (fgets(line, sizeof(line), extra))
+				fputs(line, f);
+			fclose(extra);
+		}
+	}
+	fputs("# End of configuration\n", f);
 
 	fclose(f);
 	free(s->conf_path);
