@@ -43,8 +43,10 @@
 #  define UNIX_PATH_MAX (sizeof(((struct sockaddr_un*)0)->sun_path))
 #endif
 
-/* default timeout for messages is 500ms */
-#define WPAS_DEFAULT_TIMEOUT (500 * 1000ULL)
+/* default timeout for messages is 10s (was 500ms: on the Pi 4, brcmfmac
+ * blocks wpa_supplicant for seconds when P2P action frames fail, and a
+ * timeout makes wifid restart wpa_supplicant, aborting the connection) */
+#define WPAS_DEFAULT_TIMEOUT (10 * 1000 * 1000ULL)
 
 /* max message size */
 #define WPAS_MAX_LEN 16384
